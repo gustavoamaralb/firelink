@@ -1,12 +1,19 @@
 <h1 align="center"><img src="assets/banner.png" alt="firelink" width="600"></h1>
 
 A home server built on an old laptop: shared folders for the family, movies and
-classes on the TV and phones, comics and books in the browser, and a pixel-art home
-page with a bonfire, a hooded keeper and Akali, the house cat.
+classes on the TV and phones, comics and books in the browser, audiobooks on any device,
+and a pixel-art home page with a bonfire, a hooded keeper and Akali, the house cat.
+Jellyfin, Kavita and Audiobookshelf each wear a Firelink theme made for this server.
 
 Everything runs on the local network only. Nothing is exposed to the internet.
 
 The home page interface is in Brazilian Portuguese, the language of the household.
+
+| Home page at night | In October | Kavita in the Firelink theme |
+|---|---|---|
+| ![Home page at night: the keeper, the bonfire and Akali asleep above the menu](assets/screenshots/home-night.png) | ![Home page in October: green flame, pumpkin and a witch hat on Akali](assets/screenshots/home-halloween.png) | ![Kavita sign-in with the bonfire, the FIRELINK wordmark and Akali](assets/screenshots/theme-kavita.png) |
+
+Screenshots use fictional names and sample readings.
 
 ## Hardware
 
@@ -42,7 +49,7 @@ page/         home page (a single HTML file) and the household config example
 api/          firelink-api, its systemd unit (template) and the install script
 scripts/      firelink-smart (disk health)
 config/       samba, caddy, nftables, ssh, systemd, cron, apt, disks, adguard and the kavita, jellyfin and audiobookshelf themes
-assets/       README banner (rendered from the home page itself)
+assets/       README banner (rendered from the home page itself) and screenshots
 ```
 
 ## The home page
