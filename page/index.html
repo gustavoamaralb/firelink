@@ -154,7 +154,7 @@
     font-size: 20px; letter-spacing: .06em; color: var(--gold);
   }
   .desc { color: var(--muted); font-size: 22px; line-height: 1.1; margin-top: 4px; }
-  /* menu buttons: a pixel icon on the left (magic lantern, tome, gramophone, sealed letter, shield), title and description on the right */
+  /* menu buttons: a pixel icon on the left (magic lantern, tome, book with headphones, sealed letter, shield), title and description on the right */
   nav a.botao { display: grid; grid-template-columns: 64px 1fr; column-gap: 16px; align-items: center; text-align: left; padding: 12px 18px 12px 14px; }
   nav .ico { grid-row: 1 / span 2; justify-self: center; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
   nav .desc { margin-top: 2px; }
@@ -495,7 +495,7 @@
       <div class="desc">Quadrinhos, ficção e acadêmicos</div>
     </a>
     <a class="botao" id="audiobookshelf" href="#" target="_blank" rel="noopener">
-      <canvas class="ico" data-icone="gramofone" aria-hidden="true"></canvas>
+      <canvas class="ico" data-icone="audiolivro" aria-hidden="true"></canvas>
       <div class="titulo"><i class="luz" id="luz-audiobookshelf" title="verificando..."></i>Audioteca</div>
       <div class="desc">Livros narrados para ouvir</div>
     </a>
@@ -1438,9 +1438,9 @@
     atualizar(); setInterval(atualizar, 60 * 1000);
   })();
 
-  // ---------- menu icons: magic lantern, tome, gramophone, sealed letter and the shield (original pixel art) ----------
+  // ---------- menu icons: magic lantern, tome, book with headphones, sealed letter and the shield (original pixel art) ----------
   // Each icon has frames; hovering or focusing the button plays them (the lantern's beam flickers, the tome's clasp
-  // opens, music notes rise from the gramophone, the seal glows, Akali on the shield blinks and flicks an ear). window.iconeMenu(name, variant) swaps a variant (the cracked shield).
+  // opens, sound waves leave the headphones, the seal glows, Akali on the shield blinks and flicks an ear). window.iconeMenu(name, variant) swaps a variant (the cracked shield).
   (function () {
     var ICONES = {
       video: { esc: 3, ms: 140, pal: {'k': '#15100b', 'h': '#e0b45c', 'H': '#9a7430', 'f': '#2a1a10', 'y': '#ffd36b', 'o': '#ff9a2e', 'r': '#ff5a1a', 'B': 'rgba(255,211,107,.22)', 'C': 'rgba(255,211,107,.34)', 'D': 'rgba(255,211,107,.14)', 'Y': 'rgba(255,230,160,.75)'},
@@ -1455,12 +1455,11 @@
         ['................', '................', '.kkkkkkkkkkkkk..', 'kQQRRRRRRRRRRRk.', 'kQQhRRRRRRRRhwwk', 'kQQRRRRRRRRRRwlk', 'kQQRRRRhRRRRRwwk', 'kQQRRRhohRRhhhhk', 'kQQRRhoyohRhHhHk', 'kQQRRRhohRRhhhhk', 'kQQRRRRhRRRRRwwk', 'kQQRRRRRRRRRRwlk', 'kQQhRRRRRRRRhwwk', 'kQQRRRRRRRRRRwwk', '.kkkkkkkkkkkkkk.', '................'],
         ['................', '................', '.kkkkkkkkkkkkk..', 'kQQRRRRRRRRRRRk.', 'kQQhRRRRRRRRhwwk', 'kQQRRRRRRRRRRylk', 'kQQRRRRhRRRRRwwk', 'kQQRRRhohRRRRylk', 'kQQRRhoyohRRRwwh', 'kQQRRRhohRRRRylh', 'kQQRRRRhRRRRRwwh', 'kQQRRRRRRRRRRylh', 'kQQhRRRRRRRRhwwh', 'kQQRRRRRRRRRRwwH', '.kkkkkkkkkkkkkkk', '................']
       ] },
-      gramofone: { esc: 3, ms: 220, pal: {'k': '#15100b', 'w': '#6e4f34', 'W': '#4f3825', 'h': '#e0b45c', 'H': '#9a7430', 'y': '#ffd36b', 'D': '#2a1a10', 'd': '#5a3f29', 'n': '#efe2c6'},
+      audiolivro: { esc: 3, ms: 220, pal: {'k': '#15100b', 'G': '#3f6b4c', 'g': '#2a4a35', 'w': '#efe2c6', 'l': '#a89272', 'h': '#e0b45c', 'H': '#9a7430', 'y': '#ffd36b', 'o': '#ff9a2e', 'd': '#6e4f34', 'D': '#4f3825'},
       quadros: [
-        ['...........kyyyyyk..', '..........kyHHHHHyk.', '.........kyyHDDDHyyk', '.........kyHDDDDDHyk', '.........kyHDDDDDHyk', '...n.....kyyHDDDHyyk', '...nn...khhyHHHHHyk.', '...n....khhHyyyyyk..', '..nn...khhHHkkkkk...', '..nn...khHkk........', '...kkkkkkkkkk.......', '..kDDdDDDdDDDk......', '.kwwwwwwwwwwwwk.....', '.kwwwwwhhwwwwwk.....', '.kWWWWWWWWWWWWk.....', '..kkkkkkkkkkkk......'],
-        ['...........kyyyyyk..', '..........kyHHHHHyk.', '.........kyyHDDDHyyk', '..n......kyHDDDDDHyk', '..nn.....kyHDDDDDHyk', '..n......kyyHDDDHyyk', '.nn.....khhyHHHHHyk.', '.nn.....khhHyyyyyk..', '.......khhHHkkkkk...', '.......khHkk........', '...kkkkkkkkkk.......', '..kDDdDDDdDDDk......', '.kwwwwwwwwwwwwk.....', '.kwwwwwhhwwwwwk.....', '.kWWWWWWWWWWWWk.....', '..kkkkkkkkkkkk......'],
-        ['...........kyyyyyk..', '...n......kyHHHHHyk.', '...nn....kyyHDDDHyyk', '...n.....kyHDDDDDHyk', '..nn.....kyHDDDDDHyk', '..nn.n...kyyHDDDHyyk', '.....nn.khhyHHHHHyk.', '.....n..khhHyyyyyk..', '....nn.khhHHkkkkk...', '....nn.khHkk........', '...kkkkkkkkkk.......', '..kDDdDDDdDDDk......', '.kwwwwwwwwwwwwk.....', '.kwwwwwhhwwwwwk.....', '.kWWWWWWWWWWWWk.....', '..kkkkkkkkkkkk......'],
-        ['...........kyyyyyk..', '..........kyHHHHHyk.', '.........kyyHDDDHyyk', '....n....kyHDDDDDHyk', '....nn...kyHDDDDDHyk', '....n....kyyHDDDHyyk', '...nn...khhyHHHHHyk.', '...nn...khhHyyyyyk..', '.......khhHHkkkkk...', '.......khHkk........', '...kkkkkkkkkk.......', '..kDDdDDDdDDDk......', '.kwwwwwwwwwwwwk.....', '.kwwwwwhhwwwwwk.....', '.kWWWWWWWWWWWWk.....', '..kkkkkkkkkkkk......']
+        ['......kkkkkkkk......', '.....khhhhhhhhk.....', '....khHkkkkkkHhk....', '...khHkGGGGGGkHhk...', '...khkgGGGGGGGkhk...', '...khkgGGGGGGGkhk...', '...kHkgGGGhGGGkHk...', '.hkkkkgGGhohGGkkkkh.', 'h.kddkgGhoyohGkddk.h', 'h.kdDkgGGhohGGkDdk.h', 'h.kdDkgGGGhGGGkDdk.h', 'h.kdDkgGGGGGGGkDdk.h', '.hkkkkgGGGGGGGkkkkh.', '.....kgGGGGGGGk.....', '.....kwlwwlwwlk.....', '.....kkkkkkkkkk.....'],
+        ['......kkkkkkkk......', '.....khhhhhhhhk.....', '....khHkkkkkkHhk....', '...khHkGGGGGGkHhk...', '...khkgGGGGGGGkhk...', '...khkgGGGGGGGkhk...', '...kHkgGGGhGGGkHk...', '..kkkkgGGhohGGkkkk..', '..kddkgGhoyohGkddk..', '..kdDkgGGhohGGkDdk..', '..kdDkgGGGhGGGkDdk..', '..kdDkgGGGGGGGkDdk..', '..kkkkgGGGGGGGkkkk..', '.....kgGGGGGGGk.....', '.....kwlwwlwwlk.....', '.....kkkkkkkkkk.....'],
+        ['......kkkkkkkk......', '.....khhhhhhhhk.....', '....khHkkkkkkHhk....', '...khHkGGGGGGkHhk...', '...khkgGGGGGGGkhk...', '...khkgGGGGGGGkhk...', '...kHkgGGGhGGGkHk...', '..kkkkgGGhohGGkkkk..', '..kddkgGhoyohGkddk..', '.ykdDkgGGhohGGkDdky.', '.ykdDkgGGGhGGGkDdky.', '..kdDkgGGGGGGGkDdk..', '..kkkkgGGGGGGGkkkk..', '.....kgGGGGGGGk.....', '.....kwlwwlwwlk.....', '.....kkkkkkkkkk.....']
       ] },
       chat: { esc: 3, ms: 260, pal: {'k': '#15100b', 'w': '#efe2c6', 'l': '#a89272', 'S': '#b8322a', 'Z': '#8a2420', 'y': '#ffd36b', 'o': '#ff9a2e', 'r': '#ff5a1a'},
       quadros: [

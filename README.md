@@ -70,10 +70,10 @@ A single HTML file with no dependencies besides two Google Fonts.
   across devices.
 - **Menu icons:** each menu button has a pixel icon in the page's style: a magic lantern
   casting a beam for the video library, a red tome with a gold clasp for the e-library, a
-  gramophone for the audiobooks, a letter sealed with wax for the chat (the seal glows like
+  green book wearing headphones for the audiobooks, a letter sealed with wax for the chat (the seal glows like
   an ember while there are unread messages) and a wooden shield bearing Akali's face.
   Hovering plays a small animation: the lantern's beam flickers, the clasp comes undone,
-  notes rise from the gramophone, the seal lights up, Akali blinks and flicks an ear.
+  sound waves leave the headphones, the seal lights up, Akali blinks and flicks an ear.
 - **The shield:** the shield button and its status light show whether AdGuard Home is
   blocking (raised), paused (lowered, with the minutes left) or not answering (the shield
   cracks and Akali's face turns grey). Anyone
