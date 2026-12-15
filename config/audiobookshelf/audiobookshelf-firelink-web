@@ -1,0 +1,23 @@
+#!/bin/sh
+# Writes Audiobookshelf's page with the Firelink stylesheet linked, for Caddy
+# to serve. The page names its scripts by build hash, so it is rebuilt on every
+# Audiobookshelf start (systemd drop-in from instalar-web.sh). The old copy is
+# removed first: without one, Caddy passes the original page through, so the
+# worst case is Audiobookshelf without the theme. Never fails.
+ABS="${1:-http://127.0.0.1:13379}"
+W="${2:-/usr/local/share/firelink/audiobookshelf/web}"
+[ -d "$W" ] || exit 0
+rm -f "$W/index.html"
+T=$(mktemp) || exit 0
+trap 'rm -f "$T"' EXIT
+n=0
+while [ $n -lt 60 ]; do
+    if curl -fs -m 2 -H 'Accept: text/html' "$ABS/audiobookshelf/" -o "$T" && grep -q '_nuxt/' "$T" && grep -q '</head>' "$T"; then
+        v=$(md5sum < "$W/firelink.css" | cut -c1-8)
+        sed -i "s|</head>|<link rel=\"stylesheet\" href=\"/audiobookshelf/firelink.css?v=$v\"></head>|" "$T"
+        install -m 644 "$T" "$W/index.html.novo" && mv "$W/index.html.novo" "$W/index.html"
+        exit 0
+    fi
+    n=$((n + 1)); sleep 1
+done
+exit 0

@@ -27,6 +27,7 @@ The home page interface is in Brazilian Portuguese, the language of the househol
 | Samba + wsdd2 + Avahi | a shared `bau` folder plus one personal folder per person; shows up under *Network* on Windows and as `firelink.local` | `\\firelink`, `smb://firelink.local` |
 | Jellyfin | movies, animations, series and recorded classes, with VA-API (i965) hardware acceleration for H.264, MPEG-2 and VC-1, in the Firelink theme | `:8096` |
 | Kavita | comics (CBZ/CBR/PDF) and books (EPUB/PDF) with per-person reading progress, in the Firelink theme | `:5000` |
+| Audiobookshelf | audiobooks (M4B with chapters) with per-person listening progress and phone apps, in the Firelink theme | `:13378` |
 | Caddy | home page and `/api/` proxy | `:80` |
 | firelink-api | service status, Akali's scoreboard and the household chat (Python, standard library only) | `127.0.0.1:8091` |
 | AdGuard Home | DNS for the whole house: blocks trackers, malware and phishing domains and ads, with no query log and no statistics | `:53`, panel `:3000` |
@@ -40,7 +41,7 @@ The home page interface is in Brazilian Portuguese, the language of the househol
 page/         home page (a single HTML file) and the household config example
 api/          firelink-api, its systemd unit (template) and the install script
 scripts/      firelink-smart (disk health)
-config/       samba, caddy, nftables, ssh, systemd, cron, apt, disks, adguard and the kavita and jellyfin themes
+config/       samba, caddy, nftables, ssh, systemd, cron, apt, disks, adguard and the kavita, jellyfin and audiobookshelf themes
 assets/       README banner (rendered from the home page itself)
 ```
 
@@ -57,15 +58,15 @@ A single HTML file with no dependencies besides two Google Fonts.
   Web Audio API) when petted, swats when the cursor gets too close to her face or when
   someone touches her tail, accepts at most three pets in a row, and calls for attention
   ("Rrrrruuuuuuu!!!") when the page sits idle.
-- **Server panel:** status lights for Jellyfin and Kavita, uptime, disk health (SMART,
+- **Server panel:** status lights for Jellyfin, Kavita and Audiobookshelf, uptime, disk health (SMART,
   temperature, last self-test) and Akali's scoreboard of pets and swats per person, shared
   across devices.
 - **Menu icons:** each menu button has a pixel icon in the page's style: a magic lantern
   casting a beam for the video library, a red tome with a gold clasp for the e-library, a
-  letter sealed with wax for the chat (the seal glows like an ember while there are unread
-  messages) and a wooden shield bearing Akali's face. Hovering plays a small animation: the
-  lantern's beam flickers, the clasp comes undone, the seal lights up, Akali blinks and
-  flicks an ear.
+  gramophone for the audiobooks, a letter sealed with wax for the chat (the seal glows like
+  an ember while there are unread messages) and a wooden shield bearing Akali's face.
+  Hovering plays a small animation: the lantern's beam flickers, the clasp comes undone,
+  notes rise from the gramophone, the seal lights up, Akali blinks and flicks an ear.
 - **The shield:** the shield button and its status light show whether AdGuard Home is
   blocking (raised), paused (lowered, with the minutes left) or not answering (the shield
   cracks and Akali's face turns grey). Anyone
@@ -130,8 +131,16 @@ affiliated with the game or its creators.
    and the disk path in `config/disks/`.
 4. Create the folders under `/srv/firelink` (`bau` plus one per person), a `bau` group
    with a default `rwx` ACL on `bau`, and read access for the `jellyfin` and `kavita`
-   system users where needed; set Samba passwords with `smbpasswd -a`.
-5. Kavita: extract the latest release `.tar.gz` into `/opt/Kavita` and use
+   system users where needed (step 5 sets up `audiobookshelf`); set Samba passwords with
+   `smbpasswd -a`.
+5. Audiobookshelf: `sudo sh config/audiobookshelf/install.sh` adds the official apt
+   repository, installs the package and creates `bau/audioteca` (one folder per book).
+   Create the admin account in the browser on the first visit. Theme:
+   `config/audiobookshelf/build.sh`, then `sudo sh config/audiobookshelf/instalar-web.sh`.
+   Audiobookshelf has no custom CSS and its web client is inside the binary, so the server
+   moves to `127.0.0.1:13379` and Caddy answers on `:13378`, adding the stylesheet to the
+   page and passing everything else through. `--remover` undoes it.
+6. Kavita: extract the latest release `.tar.gz` into `/opt/Kavita` and use
    `config/systemd/kavita.service`. Once the admin account exists, install the theme with
    `config/kavita/build.sh` and `python3 config/kavita/instalar.py --url http://<server>:5000`:
    it uses Kavita's API to upload `firelink.css`, make it the server default (every account
@@ -147,7 +156,7 @@ affiliated with the game or its creators.
    updates replace `wwwroot/`. It was written for Kavita 0.9.1.4: Dracula colours on a crypt-black base with the ember
    as accent, Cinzel headings, the home page's bonfire beside a FIRELINK wordmark, and Akali
    asleep at the foot of the side menu.
-6. Jellyfin theme: run `config/jellyfin/build.sh`, then `python3 config/jellyfin/instalar.py
+7. Jellyfin theme: run `config/jellyfin/build.sh`, then `python3 config/jellyfin/instalar.py
    --url http://<server>:8096`; it logs in as an administrator and writes `firelink.css` as
    the server's custom CSS (Dashboard → General), which applies to every account, to the
    sign-in page and to the web-based apps (browser, LG webOS, Android); `--remover` takes it
@@ -156,12 +165,12 @@ affiliated with the game or its creators.
    of the home page and at the foot of the phone menu. `sudo sh config/jellyfin/instalar-web.sh`
    swaps the favicons for the Videoteca magic lantern from the home page, with an apt hook
    that re-applies them after `jellyfin-web` updates.
-7. Home page: copy `page/index.html` to `/srv/www/firelink/` and create `config.js` next
+8. Home page: copy `page/index.html` to `/srv/www/firelink/` and create `config.js` next
    to it from `config.example.js`, listing the household members, their birthdays and who
    gets Mother's Day greetings. The API reads the names from the same file.
-8. Scripts and API: put the `api/` files and `scripts/firelink-smart` in `~/firelink-api`,
+9. Scripts and API: put the `api/` files and `scripts/firelink-smart` in `~/firelink-api`,
    then run `sudo sh ~/firelink-api/install.sh`.
-9. AdGuard Home: download the release `.tar.gz` and `checksums.txt` into the folder with
+10. AdGuard Home: download the release `.tar.gz` and `checksums.txt` into the folder with
    `config/adguard/`, run `sudo sh install.sh`, then `python3 configurar.py` (sets the panel
    password and encrypted upstreams), and `sudo sh privacidade.sh` to turn off the query log
    and statistics. For the shield button, run `python3 ~/firelink-api/guardar-senha-adguard.py`.

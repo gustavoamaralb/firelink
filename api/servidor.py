@@ -48,7 +48,8 @@ def pessoas():
 
 TIPOS = ("carinho", "tapa")
 DADOS = os.path.expanduser("~/.local/share/firelink/placar.json")
-SERVICOS = {"jellyfin": "http://127.0.0.1:8096/health", "kavita": "http://127.0.0.1:5000/"}
+SERVICOS = {"jellyfin": "http://127.0.0.1:8096/health", "kavita": "http://127.0.0.1:5000/",
+            "audiobookshelf": "http://127.0.0.1:13378/healthcheck"}
 trava = threading.Lock()
 trava_monitor = threading.Lock()
 ultimo_post = {}          # simple per-IP rate limit
@@ -391,6 +392,14 @@ def versao_kavita():
     return None
 
 
+def versao_audiobookshelf():
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:13378/status", timeout=2) as r:
+            return versao(json.load(r).get("serverVersion"))
+    except Exception:
+        return None
+
+
 def ler(caminho):
     try:
         with open(caminho) as f:
@@ -408,6 +417,7 @@ def sistema():
         "versoes": {
             "Jellyfin": versao_jellyfin(),
             "Kavita": versao_kavita(),
+            "Audiobookshelf": versao_audiobookshelf(),
             "Samba": versao(comando("/usr/sbin/smbd", "-V")),
             "Caddy": versao(comando("caddy", "version")),
             "AdGuard": versao(comando("/opt/AdGuardHome/AdGuardHome", "--version")),

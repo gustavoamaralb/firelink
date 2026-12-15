@@ -1,0 +1,205 @@
+/* Firelink - Audiobookshelf theme (v2.39).
+   Third of the set, with Kavita and Jellyfin: Dracula colours on a crypt-black
+   base, Dracula orange (#FFB86C) as the ember for buttons, progress and the
+   current page, Dracula purple for links; Cinzel headings; the home page's
+   bonfire and a FIRELINK wordmark in the app bar; Akali asleep under the side
+   rail. Audiobookshelf has no custom CSS setting and its web client is inside
+   the binary, so Caddy links this file into the page (see instalar-web.sh).
+   Audiobookshelf paints from Tailwind variables; ":root:root" outranks them. */
+@font-face {
+    font-family: "Cinzel Firelink";
+    font-style: normal; font-weight: 400 900; font-display: swap;
+    src: url(data:font/woff2;base64,@@CINZEL@@) format("woff2");
+}
+@font-face {
+    font-family: "Silkscreen Firelink";
+    font-style: normal; font-weight: 700; font-display: swap;
+    src: url(data:font/woff2;base64,@@SILKSCREEN@@) format("woff2");
+}
+
+/* ---------- Palette ---------- */
+:root:root {
+    --fl-crypt: #16131c;
+    --fl-stone: #1e1a25;
+    --fl-stone-2: #262030;
+    --fl-bone: #e8e2d4;
+    --fl-ash: #a39b8c;
+    --fl-ember: #ffb86c;
+    --fl-ember-2: #f0994a;
+    --fl-violet: #bd93f9;
+    --fl-bronze: rgba(201, 160, 99, .28);
+    --fl-fogueira: url(data:image/png;base64,@@FOGUEIRA@@);
+    --fl-fogueira-parada: url(data:image/png;base64,@@FOGUEIRA_PARADA@@);
+    --fl-akali: url(data:image/png;base64,@@AKALI@@);
+
+    color-scheme: dark;
+    --color-bg: #1e1a25;
+    --color-primary: #16131c;
+    --color-fg: #262030;
+    --color-accent: #ffb86c;
+    --color-white: #f0eadc;
+    /* toasts, switches and delete buttons keep their meaning, in quieter tones */
+    --color-success: #3f9a58;
+    --color-error: #c43c3c;
+    --color-info: #7a5fb5;
+    --color-warning: #c97a2e;
+    /* yellow marks the current page and the listening progress: ember */
+    --color-yellow-200: #ffe2a8;
+    --color-yellow-300: #ffd1a0;
+    --color-yellow-400: #ffb86c;
+    --color-yellow-500: #f0994a;
+    /* neutral greys become violet stone and bone */
+    --color-black-50: #b5ada0;
+    --color-black-100: #5c5366;
+    --color-black-200: #4a4255;
+    --color-black-300: #3a3247;
+    --color-black-400: #2c2536;
+    --color-black-500: #1b1722;
+    --color-black-600: #110e16;
+    --color-black-700: #0e0b13;
+    --color-gray-50: #f4efe4;
+    --color-gray-100: #e8e2d4;
+    --color-gray-200: #ddd6c7;
+    --color-gray-300: #c8c0b1;
+    --color-gray-400: #a39b8c;
+    --color-gray-500: #6f6678;
+    --color-gray-600: #4a4255;
+    --color-gray-700: #322a3e;
+    --color-gray-800: #1e1a25;
+    /* the optional wooden shelves, in darker wood */
+    --bookshelf-divider-bg: linear-gradient(180deg, #6e4f34 0%, #4a331f 17%, #4a331f 88%, #24170d 100%);
+}
+
+/* ---------- Atmosphere ---------- */
+#bookshelf, #page-wrapper, .page {
+    background-color: var(--fl-crypt) !important;
+    background-image:
+        radial-gradient(ellipse 80% 45% at 50% 108%, rgba(255, 140, 50, .09), transparent 70%),
+        radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, .5) 100%) !important;
+}
+/* nested wrappers: one glow is enough */
+.page :is(#bookshelf, #page-wrapper) { background: none !important; }
+#appbar { border-bottom: 1px solid var(--fl-bronze); }
+
+/* ---------- Brand: bonfire + FIRELINK in place of logo and name ---------- */
+img[src*="/img/icon."] {
+    width: 26px !important; min-width: 26px !important; height: 42px !important;
+    object-fit: none; object-position: -9999px 0;
+    background: var(--fl-fogueira) 0 0 / 208px 42px no-repeat;
+    image-rendering: pixelated;
+    animation: fl-crepita 1.36s steps(8) infinite;
+}
+#appbar a > h1,
+#page-wrapper img[src*="/img/icon."] + h1,
+#page-wrapper a:has(> img[src*="/img/icon."]) + a > h1 {
+    font-size: 0 !important; text-decoration: none !important;
+}
+#appbar a > h1::after,
+#page-wrapper img[src*="/img/icon."] + h1::after,
+#page-wrapper a:has(> img[src*="/img/icon."]) + a > h1::after {
+    content: "FIRELINK";
+    font: 700 1.25rem/1 "Silkscreen Firelink", monospace; letter-spacing: .08em;
+    color: #ffd36b; text-shadow: 2px 2px 0 #3a2410, 0 0 12px rgba(255, 140, 50, .3);
+    white-space: nowrap;
+}
+@keyframes fl-crepita { from { background-position: 0 0; } to { background-position: -208px 0; } }
+
+/* ---------- Typography: Cinzel for titles ---------- */
+#app-content h1, #app-content h2, #page-wrapper h1, #page-wrapper h2, .page h1, .page h2,
+#page-wrapper form ~ p, #page-wrapper .bg-bg > p.text-2xl {
+    font-family: "Cinzel Firelink", Georgia, serif;
+    letter-spacing: .03em;
+}
+
+/* ---------- Buttons and fields ---------- */
+.abs-btn.bg-success, .abs-btn.bg-success * { color: #1a1208 !important; }
+.abs-btn.bg-success {
+    background-color: var(--fl-ember) !important;
+    border-color: #c96f2e !important;
+}
+.abs-btn.bg-success:hover:not(:disabled) { box-shadow: 0 .2rem .9rem rgba(255, 130, 40, .4); }
+input:focus, textarea:focus, select:focus { border-color: var(--fl-ember) !important; }
+:is(a, button, [role="button"], [tabindex="0"]):focus-visible { outline: 2px solid var(--fl-ember); outline-offset: 1px; }
+
+/* ---------- Covers: bronze hairline, warm glow; progress as an ember ---------- */
+[id^="cover-area-"] { outline: 1px solid rgba(201, 160, 99, .16); }
+[id^="book-card-"]:hover [id^="cover-area-"],
+[id^="book-card-"]:focus-visible [id^="cover-area-"] {
+    box-shadow: 0 0 0 1px rgba(255, 184, 108, .55), 0 .4rem 1rem rgba(255, 130, 40, .3);
+}
+[cy-id="progressBar"].bg-yellow-400, .bg-yellow-400.h-1\.5 {
+    background-image: linear-gradient(90deg, #7a2a1a 0%, #c9562a 35%, #ff9a4a 75%, #ffe2a8 100%);
+}
+
+/* ---------- Links: authors, series, narrators, genres and tags ---------- */
+.page a:is([href*="/author/"], [href*="/series/"], [href*="filter="]) { color: var(--fl-violet); }
+.page a:is([href*="/author/"], [href*="/series/"], [href*="filter="]):hover { color: var(--fl-ember); }
+
+/* ---------- Side rail, with Akali asleep under the last button ---------- */
+:has(> #siderail-buttons-container) { border-right: 1px solid var(--fl-bronze); }
+/* the buttons give way in short windows (80px down to 50px), so she always has
+   her place at the foot of the rail; 112px = app bar + version box */
+#siderail-buttons-container {
+    display: flex; flex-direction: column; height: calc(100vh - 112px);
+    scrollbar-width: none;
+}
+#siderail-buttons-container > a { flex: 0 1 80px; min-height: 50px; }
+/* her "z Z z" is the text of the same box, so it follows her when the rail scrolls */
+#siderail-buttons-container::after {
+    content: "z"; display: block; box-sizing: border-box; width: 68px; height: 62px; margin: auto auto 6px; padding-left: 4px; flex: none;
+    background: var(--fl-akali) center bottom / 68px 44px no-repeat;
+    image-rendering: pixelated;
+    font: 700 .7rem/1 "Silkscreen Firelink", monospace; white-space: nowrap; color: transparent;
+    animation: fl-zzz 4.5s steps(1) infinite;
+}
+@keyframes fl-zzz {
+    0%   { color: transparent; content: "z"; }
+    25%  { color: rgba(163, 155, 140, .8); content: "z"; }
+    50%  { color: rgba(163, 155, 140, .8); content: "z Z"; }
+    75%  { color: rgba(163, 155, 140, .5); content: "z Z z"; }
+    100% { color: transparent; }
+}
+/* phones have no rail: she sleeps at the end of the home shelves */
+@media (max-width: 767px) {
+    #bookshelf > .mb-24e::after {
+        content: ""; display: block; width: 102px; height: 66px; margin: 28px auto 24px;
+        background: var(--fl-akali) center / 102px 66px no-repeat;
+        image-rendering: pixelated;
+        filter: drop-shadow(0 3px 6px rgba(255, 140, 50, .18));
+    }
+}
+
+/* ---------- Book page: the collapsible bars stand out from the page ---------- */
+.page .bg-primary.w-full:not(.abs-btn):not(input) { background-color: var(--fl-stone); }
+.page .bg-primary.w-full.cursor-pointer { border: 1px solid rgba(201, 160, 99, .16); }
+
+/* ---------- Player ---------- */
+#mediaPlayerContainer { border-top: 1px solid var(--fl-bronze); box-shadow: 0 -6px 24px rgba(255, 130, 40, .08); }
+
+/* what has been heard glows; the buffered stretch stays quiet */
+#mediaPlayerContainer .h-full.bg-gray-200.absolute {
+    background-image: linear-gradient(90deg, #7a2a1a 0%, #c9562a 35%, #ff9a4a 75%, #ffe2a8 100%);
+}
+#mediaPlayerContainer .h-full.bg-gray-500.absolute { background-color: #4a4255; }
+
+/* ---------- Sign-in: the large bonfire above the form ---------- */
+#page-wrapper .max-w-md > .bg-bg:has(input[name="password"]) { border-color: var(--fl-bronze); }
+#page-wrapper .max-w-md > .bg-bg:has(input[name="password"])::before {
+    content: ""; display: block; width: 78px; height: 126px; margin: 4px auto 10px;
+    background: var(--fl-fogueira) 0 0 / 624px 126px no-repeat;
+    image-rendering: pixelated;
+    animation: fl-crepita-grande 1.36s steps(8) infinite;
+}
+@keyframes fl-crepita-grande { from { background-position: 0 0; } to { background-position: -624px 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    img[src*="/img/icon."] { animation: none; background: var(--fl-fogueira-parada) 0 0 / 26px 42px no-repeat; }
+    #page-wrapper .max-w-md > .bg-bg:has(input[name="password"])::before {
+        animation: none; background: var(--fl-fogueira-parada) 0 0 / 78px 126px no-repeat;
+    }
+    #siderail-buttons-container::after { animation: none; }
+}
+
+/* ---------- Scrollbars, selection ---------- */
+* { scrollbar-color: rgba(255, 184, 108, .35) transparent !important; }
+::selection { background: rgba(189, 147, 249, .4); }

@@ -1,0 +1,33 @@
+
+# audiobookshelf: Firelink theme in front of the server (127.0.0.1:13379), home network only
+:13378 {
+	bind 0.0.0.0
+	@fora not remote_ip 192.168.15.0/24 127.0.0.1/8 ::1 fe80::/10
+	@tema path /favicon.ico /audiobookshelf/firelink.css /audiobookshelf/favicon.ico /audiobookshelf/icon.svg /audiobookshelf/icon64.png /audiobookshelf/icon192.png /audiobookshelf/ios_icon.png
+	# page visits get the copy of the page with the theme; without that copy, the original goes through
+	@pagina {
+		method GET
+		header Accept *text/html*
+		not path_regexp (^(/audiobookshelf)?/(api|auth|public|hls|feed|socket\.io|status|ping|healthcheck)(/|$))|\.[A-Za-z0-9]+$
+		file {
+			root /usr/local/share/firelink/audiobookshelf/web
+			try_files /index.html
+		}
+	}
+	route {
+		respond @fora 403
+		handle @tema {
+			root * /usr/local/share/firelink/audiobookshelf/web
+			uri strip_prefix /audiobookshelf
+			header Cache-Control no-cache
+			file_server
+		}
+		handle @pagina {
+			root * /usr/local/share/firelink/audiobookshelf/web
+			rewrite * /index.html
+			header Cache-Control no-cache
+			file_server
+		}
+		reverse_proxy 127.0.0.1:13379
+	}
+}
