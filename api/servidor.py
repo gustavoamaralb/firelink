@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Small API for the firelink home page (listens on 127.0.0.1 only; Caddy proxies /api/*).
 
-GET  /api/status   -> services up/down and uptime (checked on each request)
+GET  /api/status   -> services up/down, uptime and a pending restart (checked on each request)
 GET  /api/sistema  -> Debian release, kernel and versions of the main services (cached for 1 h)
 GET  /api/monitor  -> live system monitor: CPU (total and per core), memory, swap, network speed,
                       CPU temperature and disk space (read from /proc and /sys on each request, nothing stored)
-GET  /api/placar   -> Akali's pets ("carinho") and swats ("tapa") per person
+GET  /api/placar   -> Akali's pets ("carinho") and swats ("tapa") per person; starts over at zero after each
+                      server restart (the file keeps the boot id; restarting only the API keeps the counts)
 POST /api/placar   -> {"quem": "<name>", "tipo": "carinho" | "tapa"} adds 1
 GET  /api/chat?desde=<id> -> household chat messages after that id (the last 200) and who has read up to where
      (also the pinned messages)
@@ -55,11 +56,18 @@ trava_monitor = threading.Lock()
 ultimo_post = {}          # simple per-IP rate limit
 
 
+def boot_atual():
+    """Changes at every boot of the server, so the scoreboard can start over after a restart."""
+    return ler("/proc/sys/kernel/random/boot_id").strip()
+
+
 def ler_placar():
     try:
         with open(DADOS) as f:
             d = json.load(f)
     except (OSError, ValueError):
+        d = {}
+    if d.get("_boot") not in (None, boot_atual()):   # written before the last restart: start over
         d = {}
     return {p: {t: int(d.get(p, {}).get(t, 0)) for t in TIPOS} for p in pessoas()}
 
@@ -68,7 +76,7 @@ def gravar_placar(d):
     os.makedirs(os.path.dirname(DADOS), exist_ok=True)
     tmp = DADOS + ".tmp"
     with open(tmp, "w") as f:
-        json.dump(d, f)
+        json.dump(dict(d, _boot=boot_atual()), f)
     os.replace(tmp, DADOS)
 
 
@@ -191,11 +199,19 @@ def no_ar(url):
         return False
 
 
+def reinicio():
+    """Debian's own flag: apt/unattended-upgrades create /run/reboot-required (and .pkgs with the
+    packages asking for it) when an update only takes effect after a restart, e.g. a new kernel."""
+    if not os.path.exists("/run/reboot-required"):
+        return None
+    return sorted(set(ler("/run/reboot-required.pkgs").split()))
+
+
 def status():
     with open("/proc/uptime") as f:
         ligado = int(float(f.read().split()[0]))
     return {"ligado_seg": ligado, "servicos": {k: no_ar(u) for k, u in SERVICOS.items()},
-            "escudo": escudo(), "agora": int(time.time())}
+            "escudo": escudo(), "reiniciar": reinicio(), "agora": int(time.time())}
 
 
 # ---------- the shield (AdGuard Home) ----------
@@ -430,7 +446,10 @@ cache_sistema = {"t": 0, "d": None}
 
 def sistema_em_cache():
     agora = time.monotonic()
-    if cache_sistema["d"] is None or agora - cache_sistema["t"] > 3600:
+    # A service still starting (e.g. right after boot) has no version yet:
+    # keep an incomplete answer for 1 min instead of 1 h.
+    validade = 3600 if cache_sistema["d"] and all(cache_sistema["d"]["versoes"].values()) else 60
+    if cache_sistema["d"] is None or agora - cache_sistema["t"] > validade:
         cache_sistema.update(t=agora, d=sistema())
     return cache_sistema["d"]
 

@@ -210,6 +210,7 @@
   .servidor { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; font-size: 19px; color: var(--muted); }
   .servidor .ic { display: inline-block; width: 22px; text-align: center; margin-right: 8px; }
   .servidor .bom { color: #9fdc7c; } .servidor .ruim { color: #ff7a5c; }
+  .servidor li[hidden] { display: none; } .servidor .aviso { color: #ffb86c; }
   /* --- the shield (AdGuard Home): original pixel heater shield with an ember emblem --- */
   .botao.ocupado { opacity: .6; pointer-events: none; }
   /* --- scoreboard --- */
@@ -544,6 +545,7 @@
     <ul class="servidor">
       <li id="srv-ligado"><span class="ic">🔥</span>…</li>
       <li id="srv-hd"><span class="ic">▣</span>…</li>
+      <li id="srv-reiniciar" hidden></li>
     </ul>
   </section>
 
@@ -1433,6 +1435,14 @@
         luz('luz-audiobookshelf', d.servicos.audiobookshelf);
         if (d.escudo && window.escudoEstado) window.escudoEstado(d.escudo);
         document.getElementById('srv-ligado').innerHTML = '<span class="ic">🔥</span>A fogueira está acesa há ' + tempo(d.ligado_seg);
+        // Debian asks for a restart (/run/reboot-required) after an update such as a new kernel
+        var rein = document.getElementById('srv-reiniciar'), pacotes = d.reiniciar;
+        rein.hidden = !pacotes;
+        if (pacotes) {
+          var kernel = pacotes.some(function (p) { return /^linux-image/.test(p); });
+          rein.innerHTML = '<span class="ic">⟳</span><span class="aviso">O Debian pede um reinício' + (kernel ? ' · kernel novo' : '') + '</span>';
+          rein.title = pacotes.length ? 'pacotes: ' + pacotes.join(', ') : '';
+        }
       }).catch(function () {});
     }
     atualizar(); setInterval(atualizar, 60 * 1000);

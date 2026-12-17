@@ -67,7 +67,7 @@ A single HTML file with no dependencies besides two Google Fonts.
   ("Rrrrruuuuuuu!!!") when the page sits idle.
 - **Server panel:** status lights for Jellyfin, Kavita and Audiobookshelf, uptime, disk health (SMART,
   temperature, last self-test) and Akali's scoreboard of pets and swats per person, shared
-  across devices.
+  across devices, starting over at zero whenever the server restarts.
 - **Menu icons:** each menu button has a pixel icon in the page's style: a magic lantern
   casting a beam for the video library, a red tome with a gold clasp for the e-library, a
   green book wearing headphones for the audiobooks, a letter sealed with wax for the chat (the seal glows like
