@@ -1581,7 +1581,7 @@
           guardia(acao === 'baixar' ? 'O escudo desceu, {n}. Em 10 minutos ele se ergue sozinho.'
                                     : 'O escudo voltou a guardar esta casa, {n}.');
         })
-        .catch(function () { guardia('O escudo não me obedeceu, {n}... tente de novo daqui a pouco.'); })
+        .catch(function (r) { guardia(r && r.status === 403 ? 'Daqui de longe o escudo não me ouve, {n}. Ele só baixa de dentro de casa.' : 'O escudo não me obedeceu, {n}... tente de novo daqui a pouco.'); })
         .then(function () { btn.classList.remove('ocupado'); });
     }
     function mostrarDialogo() { document.getElementById('dialogo').scrollIntoView({ behavior: 'smooth', block: 'center' }); }

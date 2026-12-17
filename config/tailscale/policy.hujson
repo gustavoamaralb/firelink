@@ -1,0 +1,21 @@
+// Tailnet access policy (admin console → Access controls → JSON editor).
+// Replace 100.x.y.z with the server's Tailscale address (`tailscale ip -4`).
+{
+    "hosts": {
+        "firelink": "100.x.y.z",
+    },
+
+    "grants": [
+        // The owner's devices (members) and the people the server is shared with (shared)
+        // → the server only: DNS, home page, Kavita, Jellyfin, Audiobookshelf. Nothing else,
+        // and no access between the owner's own devices. Sharing only the server machine
+        // (Machines → Share…) keeps everything else in the tailnet out of sight.
+        {
+            "src": ["autogroup:member", "autogroup:shared"],
+            "dst": ["firelink"],
+            "ip":  ["tcp:53", "udp:53", "tcp:80", "tcp:5000", "tcp:8096", "tcp:13378"],
+        },
+    ],
+
+    "ssh": [],
+}

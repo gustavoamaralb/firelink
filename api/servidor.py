@@ -437,6 +437,7 @@ def sistema():
             "Samba": versao(comando("/usr/sbin/smbd", "-V")),
             "Caddy": versao(comando("caddy", "version")),
             "AdGuard": versao(comando("/opt/AdGuardHome/AdGuardHome", "--version")),
+            "Tailscale": versao(comando("tailscale", "version")),
         },
     }
 

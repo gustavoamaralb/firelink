@@ -23,7 +23,7 @@ systemctl restart firelink-api
 # 3) Caddy: the home-network filter also covers /api/
 cp -n /etc/caddy/Caddyfile /etc/caddy/Caddyfile.antes-api
 cat > /etc/caddy/Caddyfile <<'CADDY'
-# firelink: home page + /api/, IPv4 only, home network only
+# firelink: home page + /api/, IPv4 only, home network and Tailscale only
 {
 	auto_https off
 	admin off
@@ -31,9 +31,16 @@ cat > /etc/caddy/Caddyfile <<'CADDY'
 :80 {
 	bind 0.0.0.0
 	root * /srv/www/firelink
-	@fora not remote_ip 192.168.15.0/24 127.0.0.1/8 ::1 fe80::/10
+	@fora not remote_ip 192.168.15.0/24 127.0.0.1/8 ::1 fe80::/10 100.64.0.0/10 fd7a:115c:a1e0::/48
+	# over Tailscale (away from home) the shield cannot be lowered: only from inside the house
+	@escudoLonge {
+		path /api/escudo
+		method POST
+		remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+	}
 	route {
 		respond @fora 403
+		respond @escudoLonge 403
 		reverse_proxy /api/* 127.0.0.1:8091
 		file_server
 	}

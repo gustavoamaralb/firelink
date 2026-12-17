@@ -38,7 +38,8 @@ Screenshots use fictional names and sample readings.
 | Caddy | home page and `/api/` proxy | `:80` |
 | firelink-api | service status, Akali's scoreboard and the household chat (Python, standard library only) | `127.0.0.1:8091` |
 | AdGuard Home | DNS for the whole house: blocks trackers, malware and phishing domains and ads, with no query log and no statistics | `:53`, panel `:3000` |
-| nftables | accepts new connections from the home network only | — |
+| nftables | accepts new connections from the home network, plus a few ports over Tailscale | — |
+| Tailscale | the household's phones reach the home page, the media apps and the DNS filter from outside the house | `tailscale0` |
 | smartd + firelink-smart | disk self-tests (short daily, long weekly) and a summary for the home page | — |
 | unattended-upgrades | automatic security updates | — |
 
@@ -48,7 +49,7 @@ Screenshots use fictional names and sample readings.
 page/         home page (a single HTML file) and the household config example
 api/          firelink-api, its systemd unit (template) and the install script
 scripts/      firelink-smart (disk health)
-config/       samba, caddy, nftables, ssh, systemd, cron, apt, disks, adguard and the kavita, jellyfin and audiobookshelf themes
+config/       samba, caddy, nftables, ssh, systemd, cron, apt, disks, adguard, tailscale and the kavita, jellyfin and audiobookshelf themes
 assets/       README banner (rendered from the home page itself) and screenshots
 ```
 
@@ -182,12 +183,26 @@ affiliated with the game or its creators.
    password and encrypted upstreams), and `sudo sh privacidade.sh` to turn off the query log
    and statistics. For the shield button, run `python3 ~/firelink-api/guardar-senha-adguard.py`.
    Finally, point the router's DHCP DNS at the server, with the router itself as secondary.
+11. Tailscale (optional): `sudo sh config/tailscale/install.sh` and open the login link it
+   prints. In the admin console, disable key expiry for the server, paste
+   `config/tailscale/policy.hujson` (with the server's address) under Access controls, and
+   under DNS add the server as nameserver with *Override DNS servers* on. A computer that
+   should keep its own DNS can opt out with `tailscale set --accept-dns=false`.
 
 ## Configuration decisions
 
 - **Firewall on the server itself.** The laptop gets a public IPv6 address; with no NAT
   on IPv6, protection would otherwise depend on the router. `nftables` accepts new
-  connections only from `192.168.15.0/24` and `fe80::/10` and rejects everything else.
+  connections only from `192.168.15.0/24` and `fe80::/10` (plus the Tailscale ports
+  described below) and rejects everything else.
+- **Away from home only through Tailscale, and only for the media.** No port is open on
+  the router. Over the `tailscale0` interface the firewall accepts DNS, the home page,
+  Kavita, Jellyfin and Audiobookshelf; SSH, Samba, the AdGuard panel and the previews stay
+  home-only. The tailnet policy repeats the same list, so either layer alone holds. The
+  rest of the household gets only the server, shared with their own Tailscale accounts,
+  so nothing else in the owner's tailnet is visible to them. The
+  shield cannot be lowered from outside (Caddy answers 403 to that request over Tailscale),
+  and the phones use the server's AdGuard as DNS, so ads are blocked on mobile data too.
 - **SSH accepts keys only** (`config/ssh/10-key-only.conf`): password login is disabled;
   a local console login still works if the key is lost.
 - **Caddy's network filter lives inside a `route` block.** In Caddy's default directive
