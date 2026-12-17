@@ -73,6 +73,9 @@ A single HTML file with no dependencies besides two Google Fonts.
   casting a beam for the video library, a red tome with a gold clasp for the e-library, a
   green book wearing headphones for the audiobooks, a letter sealed with wax for the chat (the seal glows like
   an ember while there are unread messages) and a wooden shield bearing Akali's face.
+- **Icons:** the browser tab shows Akali's face, redrawn from the live sprite with the
+  season's hat; phones that add the page to the home screen get her everyday face on an
+  ember background (`page/icons/`, `manifest.webmanifest`).
   Hovering plays a small animation: the lantern's beam flickers, the clasp comes undone,
   sound waves leave the headphones, the seal lights up, Akali blinks and flicks an ear.
 - **The shield:** the shield button and its status light show whether AdGuard Home is
