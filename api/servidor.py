@@ -5,15 +5,10 @@ GET  /api/status   -> services up/down, uptime and a pending restart (checked on
 GET  /api/sistema  -> Debian release, kernel and versions of the main services (cached for 1 h)
 GET  /api/monitor  -> live system monitor: CPU (total and per core), memory, swap, network speed,
                       CPU temperature and disk space (read from /proc and /sys on each request, nothing stored)
-GET  /api/placar   -> Akali's pets ("carinho") and swats ("tapa") per person; starts over at zero after each
-                      server restart (the file keeps the boot id; restarting only the API keeps the counts)
+GET  /api/placar   -> Akali's pets ("carinho") and swats ("tapa") per person; starts over at zero every
+                      Monday (the file keeps the ISO week it belongs to; restarts do not change the counts)
+GET  /api/placar/semana -> {"anterior": {"<name>": {...}} | null}, last week's final scoreboard
 POST /api/placar   -> {"quem": "<name>", "tipo": "carinho" | "tapa"} adds 1
-GET  /api/chat?desde=<id> -> household chat messages after that id (the last 200) and who has read up to where
-     (also the pinned messages)
-POST /api/chat     -> {"quem": "<name>", "texto": "..."} or {"quem": "<name>", "figurinha": "<sticker>"} sends a message
-POST /api/chat/lido -> {"quem": "<name>", "id": <id>} marks messages as read up to that id
-POST /api/chat/fixar -> {"quem": "<name>", "id": <id>, "fixa": true | false} pins or unpins a text message
-POST /api/chat/apagar -> {"quem": "<name>", "id": <id>} deletes one's own message
 POST /api/escudo  -> {"quem": "<name>", "acao": "baixar" | "erguer"} pauses AdGuard Home's blocking for
                      10 minutes, or turns it back on (the "shield")
 
@@ -22,16 +17,11 @@ domain answered with 0.0.0.0 means the shield is up. Pausing, and the time left 
 AdGuard Home's own API with the credentials in ~/.config/firelink/adguard.json (created by
 guardar-senha-adguard.py, mode 600). AdGuard Home keeps no query log or statistics on firelink.
 
-A deleted message is rewritten in the file as {"id": <id>, "apagada": true}: its content is gone and
-its id is never reused, so the pages learn about the deletion and never mix up two messages.
-
-Messages are appended to a JSON Lines file only when someone sends one (polling never writes to the disk).
-
 Valid names come from /srv/www/firelink/config.js (the same file the page uses).
 Standard library only.
 """
-import base64, json, os, platform, re, socket, sqlite3, struct, subprocess, threading, time, urllib.request
-from urllib.parse import parse_qs, urlsplit
+import base64, datetime, json, os, platform, re, socket, sqlite3, struct, subprocess, threading, time, urllib.request
+from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CONFIG = "/srv/www/firelink/config.js"
@@ -56,139 +46,42 @@ trava_monitor = threading.Lock()
 ultimo_post = {}          # simple per-IP rate limit
 
 
-def boot_atual():
-    """Changes at every boot of the server, so the scoreboard can start over after a restart."""
-    return ler("/proc/sys/kernel/random/boot_id").strip()
+def semana(dia):
+    """ISO week (Monday to Sunday), e.g. "2026-W51"."""
+    ano, n, _ = dia.isocalendar()
+    return "%d-W%02d" % (ano, n)
 
 
-def ler_placar():
+def contagens(d):
+    d = d if isinstance(d, dict) else {}
+    return {p: {t: int(d.get(p, {}).get(t, 0)) for t in TIPOS} for p in pessoas()}
+
+
+def ler_semanas(hoje=None):
+    """(this week's counts, last week's final counts or None). The week turns on reading: no timer needed."""
+    hoje = hoje or datetime.date.today()
     try:
         with open(DADOS) as f:
             d = json.load(f)
     except (OSError, ValueError):
         d = {}
-    if d.get("_boot") not in (None, boot_atual()):   # written before the last restart: start over
-        d = {}
-    return {p: {t: int(d.get(p, {}).get(t, 0)) for t in TIPOS} for p in pessoas()}
+    gravada = d.get("_semana", semana(hoje))          # a file from before the weekly scoreboard counts as this week's
+    if gravada == semana(hoje):
+        return contagens(d), contagens(d["_anterior"]) if d.get("_anterior") else None
+    return contagens({}), contagens(d) if gravada == semana(hoje - datetime.timedelta(days=7)) else None
 
 
-def gravar_placar(d):
+def somar_placar(quem, tipo):
+    """Adds 1 and returns this week's counts. The date is read only once, so a touch at midnight falls in one week."""
+    hoje = datetime.date.today()
+    d, anterior = ler_semanas(hoje)
+    d[quem][tipo] += 1
     os.makedirs(os.path.dirname(DADOS), exist_ok=True)
     tmp = DADOS + ".tmp"
     with open(tmp, "w") as f:
-        json.dump(dict(d, _boot=boot_atual()), f)
+        json.dump(dict(d, _semana=semana(hoje), _anterior=anterior), f)
     os.replace(tmp, DADOS)
-
-
-MENSAGENS = os.path.expanduser("~/.local/share/firelink/chat.jsonl")
-LIDOS = os.path.expanduser("~/.local/share/firelink/chat-lidos.json")
-FIXADAS = os.path.expanduser("~/.local/share/firelink/chat-fixadas.json")
-MAX_TEXTO = 2000
-MAX_FIXADAS = 12
-# stickers of Akali, drawn by the page
-FIGURINHAS = ("akali-dormindo", "akali-ronrona", "akali-tapa", "akali-arrepiada", "akali-capuz",
-              "akali-deitada", "akali-barriga")
-CONTROLE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
-memoria = {"mensagens": None, "indice": None, "lidos": None, "fixadas": None}     # loaded on first use, then kept in memory
-
-
-def mensagens():
-    if memoria["mensagens"] is None:
-        lista = []
-        try:
-            with open(MENSAGENS, encoding="utf-8") as f:
-                for linha in f:
-                    try:
-                        r = json.loads(linha)
-                    except ValueError:
-                        continue
-                    if isinstance(r, dict) and isinstance(r.get("id"), int):
-                        lista.append(r)
-        except OSError:
-            pass
-        memoria["mensagens"] = lista
-        memoria["indice"] = {r["id"]: r for r in lista}
-    return memoria["mensagens"]
-
-
-def gravar_json(caminho, d):
-    os.makedirs(os.path.dirname(caminho), exist_ok=True)
-    tmp = caminho + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False)
-    os.replace(tmp, caminho)
-
-
-def reescrever_mensagens():
-    tmp = MENSAGENS + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        for r in mensagens():
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    os.replace(tmp, MENSAGENS)
-
-
-def apagar_mensagem(ident):
-    lista = mensagens()
-    for i, r in enumerate(lista):
-        if r["id"] == ident:
-            lista[i] = memoria["indice"][ident] = {"id": ident, "apagada": True}
-            break
-    reescrever_mensagens()
-    if fixadas().pop(str(ident), None):
-        gravar_json(FIXADAS, fixadas())
-
-
-def fixadas():
-    """{"<id>": {"por": <name>, "t": <when>}} of pinned messages."""
-    if memoria["fixadas"] is None:
-        try:
-            with open(FIXADAS, encoding="utf-8") as f:
-                d = json.load(f)
-        except (OSError, ValueError):
-            d = {}
-        memoria["fixadas"] = {k: v for k, v in d.items() if isinstance(v, dict)} if isinstance(d, dict) else {}
-    return memoria["fixadas"]
-
-
-def fixadas_lista():
-    """Pinned messages in full (they may be older than what the page has loaded), newest pin first."""
-    mensagens()
-    lista = []
-    for k, v in fixadas().items():
-        r = memoria["indice"].get(int(k)) if k.isdigit() else None
-        if r and not r.get("apagada"):
-            lista.append(dict(r, por=v.get("por"), fixada_em=v.get("t", 0)))
-    return sorted(lista, key=lambda r: -r["fixada_em"])
-
-
-def lidos():
-    if memoria["lidos"] is None:
-        try:
-            with open(LIDOS) as f:
-                d = json.load(f)
-        except (OSError, ValueError):
-            d = {}
-        memoria["lidos"] = {k: v for k, v in d.items() if isinstance(v, int)} if isinstance(d, dict) else {}
-    return memoria["lidos"]
-
-
-def nova_mensagem(quem, campo, valor):
-    lista = mensagens()
-    r = {"id": (lista[-1]["id"] + 1) if lista else 1, "quem": quem, campo: valor, "t": int(time.time())}
-    os.makedirs(os.path.dirname(MENSAGENS), exist_ok=True)
-    with open(MENSAGENS, "a", encoding="utf-8") as f:
-        f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    lista.append(r)
-    memoria["indice"][r["id"]] = r
-    return r
-
-
-def marcar_lido(quem, ate):
-    d = lidos()
-    if ate <= d.get(quem, 0):
-        return
-    d[quem] = ate
-    gravar_json(LIDOS, d)
+    return d
 
 
 def no_ar(url):
@@ -478,19 +371,10 @@ class Api(BaseHTTPRequestHandler):
             return self._json(200, sistema_em_cache())
         if url.path == "/api/placar":
             with trava:
-                return self._json(200, ler_placar())
-        if url.path == "/api/chat":
-            try:
-                desde = int(parse_qs(url.query).get("desde", ["0"])[0])
-            except ValueError:
-                desde = 0
-            nomes = pessoas()
+                return self._json(200, ler_semanas()[0])
+        if url.path == "/api/placar/semana":
             with trava:
-                novos = [r for r in mensagens() if r["id"] > desde][-200:]
-                vistos = {k: v for k, v in lidos().items() if k in nomes}
-                presas = fixadas_lista()
-                apagadas = [r["id"] for r in mensagens() if r.get("apagada")]
-            return self._json(200, {"mensagens": novos, "lidos": vistos, "fixadas": presas, "apagadas": apagadas})
+                return self._json(200, {"anterior": ler_semanas()[1]})
         self._json(404, {"error": "not found"})
 
     def _pedido(self, limite):
@@ -502,8 +386,7 @@ class Api(BaseHTTPRequestHandler):
         return pedido if isinstance(pedido, dict) else None
 
     def do_POST(self):
-        rotas = {"/api/placar": 0.4, "/api/chat": 0.5, "/api/chat/lido": 0.2, "/api/chat/fixar": 0.3, "/api/chat/apagar": 0.3,
-                 "/api/escudo": 2}
+        rotas = {"/api/placar": 0.4, "/api/escudo": 2}
         if self.path not in rotas:
             return self._json(404, {"error": "not found"})
         ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
@@ -511,7 +394,7 @@ class Api(BaseHTTPRequestHandler):
         if agora - ultimo_post.get((ip, self.path), 0) < rotas[self.path]:
             return self._json(429, {"error": "too fast"})
         ultimo_post[(ip, self.path)] = agora
-        pedido = self._pedido(16384 if self.path == "/api/chat" else 200)
+        pedido = self._pedido(200)
         if pedido is None or pedido.get("quem") not in pessoas():
             return self._json(400, {"error": "invalid request"})
         quem = pedido["quem"]
@@ -525,73 +408,11 @@ class Api(BaseHTTPRequestHandler):
                 return self._json(503, {"error": "AdGuard Home did not accept the change"})
             return self._json(200, {"escudo": escudo()})
 
-        if self.path == "/api/placar":
-            tipo = pedido.get("tipo")
-            if tipo not in TIPOS:
-                return self._json(400, {"error": "invalid request"})
-            with trava:
-                d = ler_placar()
-                d[quem][tipo] += 1
-                gravar_placar(d)
-                return self._json(200, d)
-
-        if self.path == "/api/chat":
-            figurinha = pedido.get("figurinha")
-            if figurinha is not None:
-                if figurinha not in FIGURINHAS:
-                    return self._json(400, {"error": "invalid request"})
-                with trava:
-                    return self._json(200, {"mensagem": nova_mensagem(quem, "figurinha", figurinha)})
-            texto = pedido.get("texto")
-            if not isinstance(texto, str):
-                return self._json(400, {"error": "invalid request"})
-            texto = CONTROLE.sub("", texto.replace("\r\n", "\n")).strip()
-            if not texto or len(texto) > MAX_TEXTO:
-                return self._json(400, {"error": "invalid request"})
-            with trava:
-                return self._json(200, {"mensagem": nova_mensagem(quem, "texto", texto)})
-
-        if self.path == "/api/chat/apagar":
-            ident = pedido.get("id")
-            if not isinstance(ident, int) or isinstance(ident, bool):
-                return self._json(400, {"error": "invalid request"})
-            with trava:
-                mensagens()
-                r = memoria["indice"].get(ident)
-                if not r or r.get("apagada"):
-                    return self._json(400, {"error": "invalid request"})
-                if r.get("quem") != quem:
-                    return self._json(403, {"error": "only the author can delete a message"})
-                apagar_mensagem(ident)
-                return self._json(200, {"apagada": ident, "fixadas": fixadas_lista()})
-
-        if self.path == "/api/chat/fixar":
-            ident, fixa = pedido.get("id"), pedido.get("fixa")
-            if not isinstance(ident, int) or isinstance(ident, bool) or not isinstance(fixa, bool):
-                return self._json(400, {"error": "invalid request"})
-            with trava:
-                mensagens()
-                r = memoria["indice"].get(ident)
-                if not r or "texto" not in r:
-                    return self._json(400, {"error": "invalid request"})
-                d, k = fixadas(), str(ident)
-                if fixa and k not in d:
-                    if len(d) >= MAX_FIXADAS:
-                        return self._json(409, {"error": "too many pinned messages"})
-                    d[k] = {"por": quem, "t": int(time.time())}
-                    gravar_json(FIXADAS, d)
-                elif not fixa and k in d:
-                    del d[k]
-                    gravar_json(FIXADAS, d)
-                return self._json(200, {"fixadas": fixadas_lista()})
-
-        ate = pedido.get("id")
-        if not isinstance(ate, int) or isinstance(ate, bool):
+        tipo = pedido.get("tipo")                      # /api/placar
+        if tipo not in TIPOS:
             return self._json(400, {"error": "invalid request"})
         with trava:
-            lista = mensagens()
-            marcar_lido(quem, min(ate, lista[-1]["id"] if lista else 0))
-            return self._json(200, {"lidos": lidos()})
+            return self._json(200, somar_placar(quem, tipo))
 
     def log_message(self, *a):
         pass

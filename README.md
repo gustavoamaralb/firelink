@@ -36,7 +36,7 @@ Screenshots use fictional names and sample readings.
 | Kavita | comics (CBZ/CBR/PDF) and books (EPUB/PDF) with per-person reading progress, in the Firelink theme | `:5000` |
 | Audiobookshelf | audiobooks (M4B with chapters) with per-person listening progress and phone apps, in the Firelink theme | `:13378` |
 | Caddy | home page and `/api/` proxy | `:80` |
-| firelink-api | service status, Akali's scoreboard and the household chat (Python, standard library only) | `127.0.0.1:8091` |
+| firelink-api | service status and Akali's scoreboard (Python, standard library only) | `127.0.0.1:8091` |
 | AdGuard Home | DNS for the whole house: blocks trackers, malware and phishing domains and ads, with no query log and no statistics | `:53`, panel `:3000` |
 | nftables | accepts new connections from the home network, plus a few ports over Tailscale | — |
 | Tailscale | the household's phones reach the home page, the media apps and the DNS filter from outside the house | `tailscale0` |
@@ -68,16 +68,16 @@ A single HTML file with no dependencies besides two Google Fonts.
   ("Rrrrruuuuuuu!!!") when the page sits idle.
 - **Server panel:** status lights for Jellyfin, Kavita and Audiobookshelf, uptime, disk health (SMART,
   temperature, last self-test) and Akali's scoreboard of pets and swats per person, shared
-  across devices, starting over at zero whenever the server restarts.
+  across devices. It starts over every Monday, when the keeper tells whom Akali liked best
+  the week before and who got the most swats.
 - **Menu icons:** each menu button has a pixel icon in the page's style: a magic lantern
   casting a beam for the video library, a red tome with a gold clasp for the e-library, a
-  green book wearing headphones for the audiobooks, a letter sealed with wax for the chat (the seal glows like
-  an ember while there are unread messages) and a wooden shield bearing Akali's face.
+  green book wearing headphones for the audiobooks and a wooden shield bearing Akali's face.
 - **Icons:** the browser tab shows Akali's face, redrawn from the live sprite with the
   season's hat; phones that add the page to the home screen get her everyday face on an
   ember background (`page/icons/`, `manifest.webmanifest`).
   Hovering plays a small animation: the lantern's beam flickers, the clasp comes undone,
-  sound waves leave the headphones, the seal lights up, Akali blinks and flicks an ear.
+  sound waves leave the headphones, Akali blinks and flicks an ear.
 - **The shield:** the shield button and its status light show whether AdGuard Home is
   blocking (raised), paused (lowered, with the minutes left) or not answering (the shield
   cracks and Akali's face turns grey). Anyone
@@ -89,16 +89,6 @@ A single HTML file with no dependencies besides two Google Fonts.
   swap when it is used, network speed with its own graph, CPU temperature and disk space.
   `/api/monitor` reads `/proc` and `/sys` on each request and stores nothing; the page asks
   every second only while the monitor is open and on screen, and every 10 s otherwise.
-- **Household chat:** a side panel (full screen on phones) for messages between the
-  household's computers, kept on the server (`/api/chat`, a JSON Lines file written only
-  when someone sends or reads). Clickable links, a copy button on every message (works over
-  plain HTTP), "seen by", and new-message alerts in the tab title, the favicon and the
-  keeper's dialogue box, while Akali turns her eyes to the button. Everyone can delete their
-  own messages (the content is removed from the server's file too). Messages can be pinned
-  (up to 12, shown in a bar at the top of the panel), and there are pixel stickers of Akali:
-  poses drawn from photos of her (peeking out of a hood, lying on her side, belly up) and the
-  page sprite's poses (asleep, purring, swatting, spooked), always in her everyday look,
-  without the season's accessories.
 - **Day and night:** a starry sky at night, warm light in the morning.
 - **Special dates:** on birthdays, pixel balloons drifting up the page, confetti and a cake whose
   candle can be blown out (tap it to make a wish); a pet's "home birthday" also puts a party
